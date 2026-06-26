@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Список дел — Vue.js</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 500px;
+    }
+
+    h1 {
+      color: white;
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 2.5rem;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .input-container {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .input-container input {
+      flex: 1;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      outline: none;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .input-container button {
+      padding: 12px 24px;
+      background: #ff6b6b;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.2s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .input-container button:hover {
+      background: #ee5a5a;
+    }
+
+    .filters {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .filters button {
+      padding: 8px 16px;
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: 2px solid transparent;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+
+    .filters button:hover {
+      background: rgba(255,255,255,0.3);
+    }
+
+    .filters button.active {
+      background: white;
+      color: #667eea;
+      font-weight: bold;
+    }
+
+    .todo-list {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid #eee;
+      transition: background 0.2s;
+    }
+
+    .todo-item:last-child {
+      border-bottom: none;
+    }
+
+    .todo-item:hover {
+      background: #f8f9fa;
+    }
+
+    .todo-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-right: 12px;
+      cursor: pointer;
+      accent-color: #667eea;
+    }
+
+    .todo-item .todo-text {
+      flex: 1;
+      font-size: 16px;
+      color: #333;
+    }
+
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+      color: #999;
+    }
+
+    .todo-item .delete-btn {
+      background: none;
+      border: none;
+      color: #ff6b6b;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+
+    .todo-item .delete-btn:hover {
+      background: #ffe0e0;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      background: #f8f9fa;
+      color: #666;
+      font-size: 14px;
+    }
+
+    .footer button {
+      background: none;
+      border: none;
+      color: #ff6b6b;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .footer button:hover {
+      text-decoration: underline;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #999;
+    }
+
+    .empty-state .emoji {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h1>📝 Список дел</h1>
+
+    <!-- Поле ввода новой задачи -->
+    <div class="input-container">
+      <input
+        type="text"
+        v-model="newTodo"
+        placeholder="Что нужно сделать?"
+        @keyup.enter="addTodo"
+      >
+      <button @click="addTodo">Добавить</button>
+    </div>
+
+    <!-- Фильтры -->
+    <div class="filters">
+      <button
+        :class="{ active: filter === 'all' }"
+        @click="filter = 'all'"
+      >
+        Все
+      </button>
+      <button
+        :class="{ active: filter === 'active' }"
+        @click="filter = 'active'"
+      >
+        Активные
+      </button>
+      <button
+        :class="{ active: filter === 'completed' }"
+        @click="filter = 'completed'"
+      >
+        Выполненные
+      </button>
+    </div>
+
+    <!-- Список задач -->
+    <div class="todo-list" v-if="filteredTodos.length > 0">
+      <div
+        v-for="todo in filteredTodos"
+        :key="todo.id"
+        class="todo-item"
+        :class="{ completed: todo.completed }"
+      >
+        <input
+          type="checkbox"
+          v-model="todo.completed"
+        >
+        <span class="todo-text">{{ todo.text }}</span>
+        <button class="delete-btn" @click="removeTodo(todo.id)">✕</button>
+      </div>
+
+      <!-- Подвал со счётчиком -->
+      <div class="footer">
+        <span>{{ remainingCount }} {{ pluralize(remainingCount, 'задача', 'задачи', 'задач') }} осталось</span>
+        <button @click="clearCompleted" v-if="completedCount > 0">
+          Очистить выполненные
+        </button>
+      </div>
+    </div>
+
+    <!-- Пустое состояние -->
+    <div class="todo-list" v-else>
+      <div class="empty-state">
+        <div class="emoji"></div>
+        <p>{{ emptyMessage }}</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, ref, computed, watch, onMounted } = Vue;
+
+    createApp({
+      setup() {
+        // Состояние приложения
+        const newTodo = ref('');
+        const filter = ref('all');
+        const todos = ref([]);
+
+        // Загрузка из localStorage при старте
+        onMounted(() => {
+          const saved = localStorage.getItem('vue-todos');
+          if (saved) {
+            todos.value = JSON.parse(saved);
+          }
+        });
+
+        // Сохранение в localStorage при изменении
+        watch(todos, (newVal) => {
+          localStorage.setItem('vue-todos', JSON.stringify(newVal));
+        }, { deep: true });
+
+        // Добавление задачи
+        function addTodo() {
+          const text = newTodo.value.trim();
+          if (text === '') return;
+
+          todos.value.push({
+            id: Date.now(),
+            text: text,
+            completed: false
+          });
+
+          newTodo.value = '';
+        }
+
+        // Удаление задачи
+        function removeTodo(id) {
+          todos.value = todos.value.filter(todo => todo.id !== id);
+        }
+
+        // Очистка выполненных
+        function clearCompleted() {
+          todos.value = todos.value.filter(todo => !todo.completed);
+        }
+
+        // Вычисляемые свойства
+        const filteredTodos = computed(() => {
+          switch (filter.value) {
+            case 'active':
+              return todos.value.filter(todo => !todo.completed);
+            case 'completed':
+              return todos.value.filter(todo => todo.completed);
+            default:
+              return todos.value;
+          }
+        });
+
+        const remainingCount = computed(() => {
+          return todos.value.filter(todo => !todo.completed).length;
+        });
+
+        const completedCount = computed(() => {
+          return todos.value.filter(todo => todo.completed).length;
+        });
+
+        const emptyMessage = computed(() => {
+          if (filter.value === 'completed') return 'Нет выполненных задач';
+          if (filter.value === 'active') return 'Нет активных задач';
+          return 'Список пуст. Добавьте первую задачу!';
+        });
+
+        // Склонение слов
+        function pluralize(n, one, few, many) {
+          const mod10 = n % 10;
+          const mod100 = n % 100;
+          if (mod100 >= 11 && mod100 <= 19) return many;
+          if (mod10 === 1) return one;
+          if (mod10 >= 2 && mod10 <= 4) return few;
+          return many;
+        }
+
+        return {
+          newTodo,
+          filter,
+          todos,
+          addTodo,
+          removeTodo,
+          clearCompleted,
+          filteredTodos,
+          remainingCount,
+          completedCount,
+          emptyMessage,
+          pluralize
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
